@@ -71,7 +71,7 @@ LIMIT ?
       .fetch_all(&mut **connection)
       .await?;
 
-  let has_next = rows.len() as u32 >= DEFAULT_PAGE_SIZE;
+  let has_next = has_next_page(rows.len());
   let characters: Vec<CharacterListRow> = rows.into_iter().take(DEFAULT_PAGE_SIZE as usize).collect();
   let next_cursor = if has_next {
     characters.last().map(|c| c.id)
@@ -83,4 +83,24 @@ LIMIT ?
     characters,
     next_cursor,
   })
+}
+
+/// The query fetches one row more than a page, so only an extra row means there is a next page.
+fn has_next_page(fetched_rows: usize) -> bool {
+  fetched_rows > DEFAULT_PAGE_SIZE as usize
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn exactly_one_page_has_no_next_page() {
+    assert!(!has_next_page(DEFAULT_PAGE_SIZE as usize));
+  }
+
+  #[test]
+  fn extra_row_means_next_page() {
+    assert!(has_next_page(DEFAULT_PAGE_SIZE as usize + 1));
+  }
 }
